@@ -22,9 +22,14 @@ export function generateQuestions(
     pool = pool.filter(f => f.difficulty === 'easy' || f.difficulty === 'medium');
   }
   
-  // Fallback if pool is too small
+  // Fallback if pool is too small - try to get at least some flags from the same region
   if (pool.length < count) {
-    pool = allFlags; 
+    const regionFlags = allFlags.filter(f => f.region === region);
+    if (regionFlags.length > 0) {
+      pool = regionFlags;
+    } else {
+      pool = allFlags;
+    }
   }
 
   // 3. Shuffle and pick targets
