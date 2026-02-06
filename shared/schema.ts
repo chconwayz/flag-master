@@ -1,26 +1,39 @@
-import { pgTable, text, serial, integer, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // === TABLE DEFINITIONS ===
+export const flags = pgTable("flags", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  name: text("name").notNull(),
+  region: text("region").notNull(),
+  difficulty: text("difficulty").notNull(),
+  description: text("description").notNull(),
+  similarTo: text("similar_to").array().default([]),
+});
+
 export const gameResults = pgTable("game_results", {
   id: serial("id").primaryKey(),
   playerName: text("player_name").notNull().default("Anonymous"),
-  mode: text("mode").notNull(), // 'guess-country' | 'guess-flag' | 'guess-description' | 'draw-flag'
-  difficulty: text("difficulty").notNull(), // 'easy' | 'medium' | 'hard'
-  region: text("region").notNull(), // 'global' | 'europe' | 'asia' | etc.
+  mode: text("mode").notNull(),
+  difficulty: text("difficulty").notNull(),
+  region: text("region").notNull(),
   score: integer("score").notNull(),
   totalQuestions: integer("total_questions").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
 // === SCHEMAS ===
+export const insertFlagSchema = createInsertSchema(flags).omit({ id: true });
 export const insertGameResultSchema = createInsertSchema(gameResults).omit({ 
   id: true, 
   createdAt: true 
 });
 
 // === TYPES ===
+export type FlagRecord = typeof flags.$inferSelect;
+export type InsertFlag = z.infer<typeof insertFlagSchema>;
 export type GameResult = typeof gameResults.$inferSelect;
 export type InsertGameResult = z.infer<typeof insertGameResultSchema>;
 
@@ -30,19 +43,19 @@ export type Region = 'global' | 'africa' | 'americas' | 'asia' | 'europe' | 'oce
 export type GameMode = 'guess-country' | 'guess-flag' | 'guess-description' | 'draw-flag';
 
 export interface Flag {
-  code: string; // ISO 2-letter code (lowercase)
+  code: string;
   name: string;
   region: Region;
   difficulty: Difficulty;
   description: string;
-  similarTo?: string[]; // Codes of similar flags for distractors
+  similarTo?: string[];
 }
 
 export interface Question {
   id: number;
   type: GameMode;
   target: Flag;
-  options?: Flag[]; // For multiple choice
+  options?: Flag[];
 }
 
 export interface GameState {
@@ -50,5 +63,5 @@ export interface GameState {
   currentIndex: number;
   score: number;
   isFinished: boolean;
-  answers: boolean[]; // Track correct/incorrect for each question
+  answers: boolean[];
 }
