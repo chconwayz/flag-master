@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
-import { Check, X, ArrowRight, RefreshCcw } from "lucide-react";
+import { Check, X, ArrowRight, RefreshCcw, RotateCcw } from "lucide-react";
 import { Layout } from "@/components/ui/Layout";
 import { useGameStore } from "@/lib/store";
 import { FlagCard } from "@/components/game/FlagCard";
@@ -84,6 +84,7 @@ export default function Game() {
             question={currentQ} 
             isRevealed={showDrawReveal} 
             onReveal={() => setShowDrawReveal(true)}
+            onTryAgain={() => setShowDrawReveal(false)}
             onSelfGrade={(correct) => {
               answerQuestion(correct);
               handleNext();
@@ -291,20 +292,33 @@ function GuessDescMode({ question, onAnswer, selected, revealed }: any) {
   );
 }
 
-function DrawFlagMode({ question, isRevealed, onReveal, onSelfGrade }: any) {
+function DrawFlagMode({ question, isRevealed, onReveal, onTryAgain, onSelfGrade }: any) {
+  const [showTryAgain, setShowTryAgain] = useState(false);
+  const [canvasKey, setCanvasKey] = useState(0);
+
+  const handleTryAgain = () => {
+    setShowTryAgain(false);
+    setCanvasKey(k => k + 1);
+    onTryAgain();
+  };
+
+  const handleMissed = () => {
+    setShowTryAgain(true);
+  };
+
   return (
     <div className="flex flex-col items-center gap-6">
       <h2 className="text-2xl font-bold text-center">
         Draw the flag of <span className="text-primary">{question.target.name}</span>
       </h2>
 
-      {/* Drawing Area */}
       <div className={cn("w-full transition-all duration-500", isRevealed ? "opacity-50 pointer-events-none grayscale" : "opacity-100")}>
-        <DrawingCanvas />
+        <DrawingCanvas key={canvasKey} />
       </div>
 
       {!isRevealed ? (
         <button
+          data-testid="button-reveal-answer"
           onClick={onReveal}
           className="mt-4 px-8 py-3 bg-primary text-primary-foreground rounded-xl font-bold shadow-lg hover:bg-primary/90 hover:scale-105 transition-all"
         >
@@ -325,20 +339,45 @@ function DrawFlagMode({ question, isRevealed, onReveal, onSelfGrade }: any) {
 
           <div className="flex flex-col gap-2 text-center w-full">
             <p className="text-lg font-bold">How did you do?</p>
-            <div className="flex gap-4 justify-center w-full">
-              <button
-                onClick={() => onSelfGrade(false)}
-                className="flex-1 py-3 px-4 bg-red-100 text-red-700 rounded-xl font-bold hover:bg-red-200 transition-colors flex items-center justify-center gap-2"
+            {!showTryAgain ? (
+              <div className="flex gap-4 justify-center w-full">
+                <button
+                  data-testid="button-missed-it"
+                  onClick={handleMissed}
+                  className="flex-1 py-3 px-4 bg-red-100 text-red-700 rounded-xl font-bold hover:bg-red-200 transition-colors flex items-center justify-center gap-2"
+                >
+                  <X className="w-5 h-5" /> I missed it
+                </button>
+                <button
+                  data-testid="button-got-it"
+                  onClick={() => onSelfGrade(true)}
+                  className="flex-1 py-3 px-4 bg-green-100 text-green-700 rounded-xl font-bold hover:bg-green-200 transition-colors flex items-center justify-center gap-2"
+                >
+                  <Check className="w-5 h-5" /> I got it!
+                </button>
+              </div>
+            ) : (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex gap-4 justify-center w-full"
               >
-                <X className="w-5 h-5" /> I missed it
-              </button>
-              <button
-                onClick={() => onSelfGrade(true)}
-                className="flex-1 py-3 px-4 bg-green-100 text-green-700 rounded-xl font-bold hover:bg-green-200 transition-colors flex items-center justify-center gap-2"
-              >
-                <Check className="w-5 h-5" /> I got it!
-              </button>
-            </div>
+                <button
+                  data-testid="button-try-again"
+                  onClick={handleTryAgain}
+                  className="flex-1 py-3 px-4 bg-amber-100 text-amber-700 rounded-xl font-bold hover:bg-amber-200 transition-colors flex items-center justify-center gap-2"
+                >
+                  <RotateCcw className="w-5 h-5" /> Try Again
+                </button>
+                <button
+                  data-testid="button-skip"
+                  onClick={() => onSelfGrade(false)}
+                  className="flex-1 py-3 px-4 bg-red-100 text-red-700 rounded-xl font-bold hover:bg-red-200 transition-colors flex items-center justify-center gap-2"
+                >
+                  <ArrowRight className="w-5 h-5" /> Skip
+                </button>
+              </motion.div>
+            )}
           </div>
         </motion.div>
       )}
