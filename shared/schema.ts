@@ -40,7 +40,7 @@ export type InsertGameResult = z.infer<typeof insertGameResultSchema>;
 // === APP SPECIFIC TYPES (Non-database) ===
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type Region = 'global' | 'africa' | 'americas' | 'asia' | 'europe' | 'oceania';
-export type GameMode = 'guess-country' | 'guess-flag' | 'guess-description' | 'draw-flag';
+export type GameMode = 'guess-country' | 'guess-flag' | 'type-country' | 'guess-description' | 'draw-flag';
 
 export interface Flag {
   code: string;

@@ -76,6 +76,19 @@ export default function Game() {
         return <GuessCountryMode question={currentQ} onAnswer={handleChoice} selected={selectedOption} revealed={isAnswered} />;
       case 'guess-flag':
         return <GuessFlagMode question={currentQ} onAnswer={handleChoice} selected={selectedOption} revealed={isAnswered} />;
+      case 'type-country':
+        return (
+          <TypeCountryMode
+            question={currentQ}
+            onAnswer={(isCorrect) => {
+              answerQuestion(isCorrect);
+              setIsAnswered(true);
+            }}
+            revealed={isAnswered}
+            onNext={handleNext}
+            isLast={isLastQuestion}
+          />
+        );
       case 'guess-description':
         return <GuessDescMode question={currentQ} onAnswer={handleChoice} selected={selectedOption} revealed={isAnswered} />;
       case 'draw-flag':
@@ -141,7 +154,7 @@ export default function Game() {
         </AnimatePresence>
 
         {/* Next Button (Only for multiple choice modes when answered) */}
-        {currentQ.type !== 'draw-flag' && isAnswered && (
+        {currentQ.type !== 'draw-flag' && currentQ.type !== 'type-country' && isAnswered && (
           <motion.div 
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -207,6 +220,137 @@ function GuessCountryMode({ question, onAnswer, selected, revealed }: any) {
           );
         })}
       </div>
+    </div>
+  );
+}
+
+function normalizeAnswer(str: string): string {
+  return str
+    .toLowerCase()
+    .trim()
+    .replace(/[''`]/g, "'")
+    .replace(/[\u2010\u2011\u2012\u2013\u2014\u2015]/g, "-")
+    .replace(/[^a-z0-9\s'-]/g, "")
+    .replace(/\s+/g, " ");
+}
+
+function checkAnswer(input: string, correctName: string): boolean {
+  const normalizedInput = normalizeAnswer(input);
+  const normalizedCorrect = normalizeAnswer(correctName);
+
+  if (normalizedInput === normalizedCorrect) return true;
+
+  if (normalizedInput.length < 2) return false;
+
+  const distance = levenshteinDistance(normalizedInput, normalizedCorrect);
+  const maxLen = Math.max(normalizedInput.length, normalizedCorrect.length);
+  const similarity = 1 - distance / maxLen;
+
+  return similarity >= 0.8;
+}
+
+function levenshteinDistance(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      dp[i][j] = a[i - 1] === b[j - 1]
+        ? dp[i - 1][j - 1]
+        : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+    }
+  }
+  return dp[m][n];
+}
+
+function TypeCountryMode({ question, onAnswer, revealed, onNext, isLast }: any) {
+  const [inputValue, setInputValue] = useState("");
+  const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (revealed || !inputValue.trim()) return;
+
+    const correct = checkAnswer(inputValue, question.target.name);
+    setIsCorrect(correct);
+    onAnswer(correct);
+  };
+
+  return (
+    <div className="flex flex-col items-center gap-8">
+      <h2 className="text-2xl font-bold text-center">Which country does this flag belong to?</h2>
+
+      <div className="w-full max-w-md mx-auto">
+        <FlagCard
+          code={question.target.code}
+          name="?"
+          className="shadow-2xl"
+        />
+      </div>
+
+      <form onSubmit={handleSubmit} className="w-full max-w-md mx-auto flex flex-col gap-4">
+        <div className="relative">
+          <input
+            data-testid="input-country-name"
+            type="text"
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            disabled={revealed}
+            placeholder="Type the country name..."
+            autoFocus
+            className={cn(
+              "w-full px-5 py-4 text-lg rounded-xl border-2 outline-none transition-all duration-200",
+              revealed && isCorrect
+                ? "border-green-500 bg-green-50 text-green-800"
+                : revealed && !isCorrect
+                ? "border-red-500 bg-red-50 text-red-800"
+                : "border-border bg-white focus:border-primary focus:ring-2 focus:ring-primary/20"
+            )}
+          />
+          {revealed && isCorrect && <Check className="absolute right-4 top-1/2 -translate-y-1/2 w-6 h-6 text-green-600" />}
+          {revealed && !isCorrect && <X className="absolute right-4 top-1/2 -translate-y-1/2 w-6 h-6 text-red-600" />}
+        </div>
+
+        {!revealed && (
+          <button
+            data-testid="button-submit-answer"
+            type="submit"
+            disabled={!inputValue.trim()}
+            className="px-8 py-3 bg-primary text-primary-foreground rounded-xl font-bold shadow-lg hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Submit
+          </button>
+        )}
+      </form>
+
+      {revealed && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex flex-col items-center gap-4 w-full max-w-md"
+        >
+          {!isCorrect && (
+            <p className="text-lg text-center">
+              The correct answer is <span className="font-bold text-primary">{question.target.name}</span>
+            </p>
+          )}
+          {isCorrect && (
+            <p className="text-lg text-center text-green-700 font-bold">Correct!</p>
+          )}
+          <button
+            data-testid="button-next-question"
+            onClick={onNext}
+            className="flex items-center gap-2 px-8 py-4 bg-foreground text-white rounded-full font-bold shadow-2xl hover:bg-black hover:scale-105 transition-all duration-200"
+          >
+            {isLast ? "Finish Quiz" : "Next Question"}
+            <ArrowRight className="w-5 h-5" />
+          </button>
+        </motion.div>
+      )}
     </div>
   );
 }
