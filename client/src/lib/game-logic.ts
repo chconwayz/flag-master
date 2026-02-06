@@ -39,7 +39,8 @@ export function generateQuestions(
   // 4. Generate Questions
   return selectedFlags.map((target, index) => {
     // Generate distractors (wrong answers)
-    const distractors = generateDistractors(target, allFlags, 3);
+    // Filter distractors to be from the same region if possible
+    const distractors = generateDistractors(target, pool, 3);
     const options = shuffle([target, ...distractors]);
 
     return {
