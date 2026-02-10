@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { Globe2, Play, Trophy, BookOpen, PenTool, Keyboard } from "lucide-react";
+import { Globe2, Play, BookOpen, PenTool, Keyboard } from "lucide-react";
 import { Layout } from "@/components/ui/Layout";
 import { useGameStore } from "@/lib/store";
 import { useFlags } from "@/hooks/use-game-data";
@@ -26,7 +26,6 @@ const REGIONS: { id: Region; label: string }[] = [
 
 const MODES: { id: GameMode; label: string; icon: any; desc: string }[] = [
   { id: 'guess-country', label: 'Guess Country', icon: Globe2, desc: 'Identify the country from its flag' },
-  { id: 'guess-flag', label: 'Guess Flag', icon: Trophy, desc: 'Pick the right flag for the country' },
   { id: 'type-country', label: 'Type Country', icon: Keyboard, desc: 'Type the country name from its flag' },
   { id: 'guess-description', label: 'Trivia', icon: BookOpen, desc: 'Match flag descriptions' },
   { id: 'draw-flag', label: 'Draw Flag', icon: PenTool, desc: 'Sketch the flag from memory' },

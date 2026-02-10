@@ -74,8 +74,6 @@ export default function Game() {
     switch (currentQ.type) {
       case 'guess-country':
         return <GuessCountryMode question={currentQ} onAnswer={handleChoice} selected={selectedOption} revealed={isAnswered} />;
-      case 'guess-flag':
-        return <GuessFlagMode question={currentQ} onAnswer={handleChoice} selected={selectedOption} revealed={isAnswered} />;
       case 'type-country':
         return (
           <TypeCountryMode
@@ -351,45 +349,6 @@ function TypeCountryMode({ question, onAnswer, revealed, onNext, isLast }: any) 
           </button>
         </motion.div>
       )}
-    </div>
-  );
-}
-
-function GuessFlagMode({ question, onAnswer, selected, revealed }: any) {
-  return (
-    <div className="flex flex-col items-center gap-8">
-      <h2 className="text-2xl font-bold text-center">
-        Select the flag for <span className="text-primary">{question.target.name}</span>
-      </h2>
-
-      <div className="grid grid-cols-2 gap-6 w-full">
-        {question.options.map((opt: any) => {
-          const isSelected = selected === opt.code;
-          const isCorrect = opt.code === question.target.code;
-          
-          let ringClass = "ring-transparent";
-          if (revealed) {
-            if (isCorrect) ringClass = "ring-4 ring-green-500 ring-offset-2";
-            else if (isSelected) ringClass = "ring-4 ring-red-500 ring-offset-2 opacity-50";
-            else ringClass = "opacity-40";
-          }
-
-          return (
-            <button
-              key={opt.code}
-              onClick={() => onAnswer(opt.code)}
-              disabled={revealed}
-              className={cn(
-                "rounded-xl transition-all duration-200 outline-none",
-                ringClass,
-                !revealed && "hover:scale-105 hover:ring-4 hover:ring-primary/30"
-              )}
-            >
-              <FlagCard code={opt.code} name={opt.name} />
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 }
