@@ -25,10 +25,10 @@ const REGIONS: { id: Region; label: string }[] = [
 ];
 
 const MODES: { id: GameMode; label: string; icon: any; desc: string }[] = [
-  { id: 'guess-country', label: 'Guess Country', icon: Globe2, desc: 'Identify the country from its flag' },
-  { id: 'type-country', label: 'Type Country', icon: Keyboard, desc: 'Type the country name from its flag' },
-  { id: 'guess-description', label: 'Trivia', icon: BookOpen, desc: 'Match flag descriptions' },
-  { id: 'draw-flag', label: 'Draw Flag', icon: PenTool, desc: 'Sketch the flag from memory' },
+  { id: 'guess-country', label: 'Guess the Flag (Multiple Choice)', icon: Globe2, desc: 'Identify the country from its flag' },
+  { id: 'type-country', label: 'Guess the Flag', icon: Keyboard, desc: 'Type the country name from its flag' },
+  { id: 'guess-description', label: 'Describe the Flag', icon: BookOpen, desc: 'Match flag descriptions' },
+  { id: 'draw-flag', label: 'Draw the Flag', icon: PenTool, desc: 'Sketch the flag from memory' },
 ];
 
 export default function Home() {

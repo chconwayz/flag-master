@@ -179,7 +179,7 @@ export default function Game() {
 function GuessCountryMode({ question, onAnswer, selected, revealed }: any) {
   return (
     <div className="flex flex-col items-center gap-8">
-      <h2 className="text-2xl font-bold text-center">Which country does this flag belong to?</h2>
+      <h2 className="text-2xl font-bold text-center">Guess the Flag (Multiple Choice)</h2>
       
       <div className="w-full max-w-md mx-auto">
         <FlagCard 
@@ -280,7 +280,7 @@ function TypeCountryMode({ question, onAnswer, revealed, onNext, isLast }: any) 
 
   return (
     <div className="flex flex-col items-center gap-8">
-      <h2 className="text-2xl font-bold text-center">Which country does this flag belong to?</h2>
+      <h2 className="text-2xl font-bold text-center">Guess the Flag</h2>
 
       <div className="w-full max-w-md mx-auto">
         <FlagCard
@@ -357,7 +357,7 @@ function GuessDescMode({ question, onAnswer, selected, revealed }: any) {
   return (
     <div className="flex flex-col items-center gap-8">
       <h2 className="text-2xl font-bold text-center">
-        Description of the flag of <span className="text-primary">{question.target.name}</span>?
+        Describe the Flag of <span className="text-primary">{question.target.name}</span>
       </h2>
 
       <div className="grid grid-cols-1 gap-4 w-full">
@@ -391,6 +391,17 @@ function GuessDescMode({ question, onAnswer, selected, revealed }: any) {
           );
         })}
       </div>
+
+      {revealed && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="w-full max-w-sm mx-auto mt-2"
+        >
+          <p className="text-center text-muted-foreground font-semibold mb-2">The flag of {question.target.name}:</p>
+          <FlagCard code={question.target.code} name={question.target.name} />
+        </motion.div>
+      )}
     </div>
   );
 }
@@ -412,7 +423,7 @@ function DrawFlagMode({ question, isRevealed, onReveal, onTryAgain, onSelfGrade 
   return (
     <div className="flex flex-col items-center gap-6">
       <h2 className="text-2xl font-bold text-center">
-        Draw the flag of <span className="text-primary">{question.target.name}</span>
+        Draw the Flag of <span className="text-primary">{question.target.name}</span>
       </h2>
 
       <div className={cn("w-full transition-all duration-500", isRevealed ? "opacity-50 pointer-events-none grayscale" : "opacity-100")}>
