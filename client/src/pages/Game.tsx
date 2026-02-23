@@ -426,7 +426,7 @@ function DrawFlagMode({ question, isRevealed, onReveal, onTryAgain, onSelfGrade 
         Draw the Flag of <span className="text-primary">{question.target.name}</span>
       </h2>
 
-      <div className={cn("w-full transition-all duration-500", isRevealed ? "opacity-50 pointer-events-none grayscale" : "opacity-100")}>
+      <div className={cn("w-full transition-all duration-500", isRevealed ? "pointer-events-none" : "opacity-100")}>
         <DrawingCanvas key={canvasKey} />
       </div>
 

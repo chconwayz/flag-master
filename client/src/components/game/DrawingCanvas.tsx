@@ -57,6 +57,21 @@ function drawCrown(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: 
   ctx.fill();
 }
 
+const commonColors = [
+  { color: "#000000", label: "Black" },
+  { color: "#FFFFFF", label: "White" },
+  { color: "#FF0000", label: "Red" },
+  { color: "#0000FF", label: "Blue" },
+  { color: "#008000", label: "Green" },
+  { color: "#FFFF00", label: "Yellow" },
+  { color: "#FFA500", label: "Orange" },
+  { color: "#800080", label: "Purple" },
+  { color: "#00CED1", label: "Teal" },
+  { color: "#8B4513", label: "Brown" },
+  { color: "#FFC0CB", label: "Pink" },
+  { color: "#808080", label: "Gray" },
+];
+
 export function DrawingCanvas({ onInteract }: DrawingCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
@@ -64,23 +79,10 @@ export function DrawingCanvas({ onInteract }: DrawingCanvasProps) {
   const [lineWidth, setLineWidth] = useState(5);
   const [tool, setTool] = useState<Tool>("pen");
   const [stampSize, setStampSize] = useState(40);
+  const [showColorPicker, setShowColorPicker] = useState(false);
+  const colorPickerRef = useRef<HTMLDivElement>(null);
   const startPoint = useRef<{ x: number; y: number } | null>(null);
   const snapshotRef = useRef<ImageData | null>(null);
-
-  const presetColors = [
-    "#000000",
-    "#FFFFFF",
-    "#FF0000",
-    "#0000FF",
-    "#008000",
-    "#FFFF00",
-    "#FFA500",
-    "#800080",
-    "#00CED1",
-    "#8B4513",
-    "#FFC0CB",
-    "#808080",
-  ];
 
   const widths = [2, 5, 10, 20];
 
@@ -92,6 +94,18 @@ export function DrawingCanvas({ onInteract }: DrawingCanvasProps) {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }, []);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (colorPickerRef.current && !colorPickerRef.current.contains(e.target as Node)) {
+        setShowColorPicker(false);
+      }
+    }
+    if (showColorPicker) {
+      document.addEventListener("mousedown", handleClickOutside);
+      return () => document.removeEventListener("mousedown", handleClickOutside);
+    }
+  }, [showColorPicker]);
 
   const getCoordinates = useCallback((e: React.MouseEvent | React.TouchEvent, canvas: HTMLCanvasElement) => {
     const rect = canvas.getBoundingClientRect();
@@ -222,6 +236,12 @@ export function DrawingCanvas({ onInteract }: DrawingCanvasProps) {
     setActiveStamp(prev => prev === shape ? null : shape);
   };
 
+  const pickColor = (c: string) => {
+    setColor(c);
+    if (tool === "eraser") selectTool("pen");
+    setShowColorPicker(false);
+  };
+
   const cursorStyle = activeStamp
     ? "cursor-crosshair"
     : tool === "eraser"
@@ -236,36 +256,60 @@ export function DrawingCanvas({ onInteract }: DrawingCanvasProps) {
     <div className="flex flex-col gap-4 w-full max-w-2xl mx-auto">
       <div className="bg-white rounded-xl shadow-lg border border-border p-4">
         <div className="flex flex-col gap-3 mb-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {presetColors.map((c) => (
-              <button
-                key={c}
-                data-testid={`color-${c.replace('#', '')}`}
-                onClick={() => { setColor(c); if (tool === "eraser") selectTool("pen"); }}
-                className={cn(
-                  "w-8 h-8 rounded-full border border-gray-200 shadow-sm transition-transform hover:scale-110",
-                  color === c && tool !== "eraser" && !activeStamp ? "ring-2 ring-primary ring-offset-2 scale-110" : "",
-                  c === "#FFFFFF" && "border-gray-300"
-                )}
-                style={{ backgroundColor: c }}
-                aria-label={`Select color ${c}`}
-              />
-            ))}
-            <div className="relative">
-              <input
-                data-testid="color-picker"
-                type="color"
-                value={color}
-                onChange={(e) => { setColor(e.target.value); if (tool === "eraser") selectTool("pen"); }}
-                className="w-8 h-8 rounded-full cursor-pointer border-0 p-0 appearance-none bg-transparent"
-                style={{ WebkitAppearance: 'none' }}
-                title="Pick any color"
-              />
-            </div>
-          </div>
-
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 bg-muted/50 p-1 rounded-lg">
+              <div className="relative" ref={colorPickerRef}>
+                <button
+                  data-testid="button-rgb-picker"
+                  onClick={() => setShowColorPicker(!showColorPicker)}
+                  className={cn(
+                    "flex items-center gap-1.5 px-3 py-2 rounded-md transition-colors font-semibold text-sm",
+                    showColorPicker ? "bg-white shadow text-primary" : "text-muted-foreground hover:text-foreground"
+                  )}
+                  title="Color picker"
+                >
+                  <div
+                    className="w-4 h-4 rounded-full border border-gray-300 shrink-0"
+                    style={{ backgroundColor: color }}
+                  />
+                  <span>RGB</span>
+                </button>
+
+                {showColorPicker && (
+                  <div className="absolute top-full left-0 mt-2 bg-white rounded-xl shadow-2xl border border-border p-3 z-50 w-56">
+                    <div className="grid grid-cols-6 gap-1.5 mb-3">
+                      {commonColors.map((c) => (
+                        <button
+                          key={c.color}
+                          data-testid={`color-${c.color.replace('#', '')}`}
+                          onClick={() => pickColor(c.color)}
+                          className={cn(
+                            "w-7 h-7 rounded-full border shadow-sm transition-transform hover:scale-110",
+                            color === c.color ? "ring-2 ring-primary ring-offset-1 scale-110" : "",
+                            c.color === "#FFFFFF" ? "border-gray-300" : "border-gray-200"
+                          )}
+                          style={{ backgroundColor: c.color }}
+                          title={c.label}
+                        />
+                      ))}
+                    </div>
+                    <div className="border-t border-border pt-2">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <span className="text-xs text-muted-foreground font-medium">Custom:</span>
+                        <input
+                          data-testid="color-picker-input"
+                          type="color"
+                          value={color}
+                          onChange={(e) => { setColor(e.target.value); if (tool === "eraser") selectTool("pen"); }}
+                          className="w-full h-8 rounded cursor-pointer border-0 p-0"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="w-px h-6 bg-border mx-0.5" />
               <button
                 data-testid="tool-pen"
                 onClick={() => selectTool("pen")}
