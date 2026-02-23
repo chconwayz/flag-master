@@ -1,60 +1,153 @@
 import { useRef, useState, useEffect, useCallback } from "react";
-import { Eraser, Pencil, Trash2, Square, Circle, Minus, Star, Shield, Crown } from "lucide-react";
+import { Eraser, Pencil, Trash2, Square, Circle, Minus, Star, Shield, Crown, MousePointer2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Tool = "pen" | "eraser" | "rectangle" | "circle" | "line";
-type StampShape = "star" | "shield" | "crown";
+type Tool = "select" | "pen" | "eraser" | "rectangle" | "circle" | "line";
+type ShapeType = "star" | "shield" | "crown" | "rectangle" | "circle";
+
+interface ShapeObject {
+  id: number;
+  type: ShapeType;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  color: string;
+}
+
+type HandlePosition = "nw" | "ne" | "sw" | "se";
 
 interface DrawingCanvasProps {
   onInteract?: () => void;
 }
 
-function drawStar(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, fillColor: string) {
+const HANDLE_SIZE = 10;
+
+function drawStarPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, outerW: number, outerH: number) {
   const spikes = 5;
-  const outerRadius = size;
-  const innerRadius = size * 0.4;
+  const outerRadiusX = outerW / 2;
+  const outerRadiusY = outerH / 2;
+  const innerRadiusX = outerRadiusX * 0.4;
+  const innerRadiusY = outerRadiusY * 0.4;
   ctx.beginPath();
   for (let i = 0; i < spikes * 2; i++) {
-    const radius = i % 2 === 0 ? outerRadius : innerRadius;
+    const rx = i % 2 === 0 ? outerRadiusX : innerRadiusX;
+    const ry = i % 2 === 0 ? outerRadiusY : innerRadiusY;
     const angle = (Math.PI / spikes) * i - Math.PI / 2;
-    const x = cx + Math.cos(angle) * radius;
-    const y = cy + Math.sin(angle) * radius;
+    const x = cx + Math.cos(angle) * rx;
+    const y = cy + Math.sin(angle) * ry;
     if (i === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }
   ctx.closePath();
-  ctx.fillStyle = fillColor;
-  ctx.fill();
 }
 
-function drawShield(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, fillColor: string) {
-  const w = size * 0.8;
-  const h = size * 1.2;
+function drawShieldPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, w: number, h: number) {
+  const hw = w / 2;
+  const hh = h / 2;
   ctx.beginPath();
-  ctx.moveTo(cx - w, cy - h * 0.5);
-  ctx.lineTo(cx + w, cy - h * 0.5);
-  ctx.lineTo(cx + w, cy + h * 0.1);
-  ctx.quadraticCurveTo(cx + w * 0.8, cy + h * 0.6, cx, cy + h * 0.5);
-  ctx.quadraticCurveTo(cx - w * 0.8, cy + h * 0.6, cx - w, cy + h * 0.1);
+  ctx.moveTo(cx - hw, cy - hh);
+  ctx.lineTo(cx + hw, cy - hh);
+  ctx.lineTo(cx + hw, cy + hh * 0.1);
+  ctx.quadraticCurveTo(cx + hw * 0.8, cy + hh * 0.7, cx, cy + hh);
+  ctx.quadraticCurveTo(cx - hw * 0.8, cy + hh * 0.7, cx - hw, cy + hh * 0.1);
   ctx.closePath();
-  ctx.fillStyle = fillColor;
-  ctx.fill();
 }
 
-function drawCrown(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, fillColor: string) {
-  const w = size;
-  const h = size * 0.8;
+function drawCrownPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, w: number, h: number) {
+  const hw = w / 2;
+  const hh = h / 2;
   ctx.beginPath();
-  ctx.moveTo(cx - w, cy + h * 0.5);
-  ctx.lineTo(cx - w, cy - h * 0.1);
-  ctx.lineTo(cx - w * 0.5, cy + h * 0.15);
-  ctx.lineTo(cx, cy - h * 0.5);
-  ctx.lineTo(cx + w * 0.5, cy + h * 0.15);
-  ctx.lineTo(cx + w, cy - h * 0.1);
-  ctx.lineTo(cx + w, cy + h * 0.5);
+  ctx.moveTo(cx - hw, cy + hh);
+  ctx.lineTo(cx - hw, cy - hh * 0.2);
+  ctx.lineTo(cx - hw * 0.5, cy + hh * 0.2);
+  ctx.lineTo(cx, cy - hh);
+  ctx.lineTo(cx + hw * 0.5, cy + hh * 0.2);
+  ctx.lineTo(cx + hw, cy - hh * 0.2);
+  ctx.lineTo(cx + hw, cy + hh);
   ctx.closePath();
-  ctx.fillStyle = fillColor;
-  ctx.fill();
+}
+
+function renderShape(ctx: CanvasRenderingContext2D, shape: ShapeObject) {
+  const cx = shape.x + shape.width / 2;
+  const cy = shape.y + shape.height / 2;
+  ctx.fillStyle = shape.color;
+
+  switch (shape.type) {
+    case "rectangle":
+      ctx.fillRect(shape.x, shape.y, shape.width, shape.height);
+      break;
+    case "circle":
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, Math.abs(shape.width) / 2, Math.abs(shape.height) / 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case "star":
+      drawStarPath(ctx, cx, cy, Math.abs(shape.width), Math.abs(shape.height));
+      ctx.fill();
+      break;
+    case "shield":
+      drawShieldPath(ctx, cx, cy, Math.abs(shape.width), Math.abs(shape.height));
+      ctx.fill();
+      break;
+    case "crown":
+      drawCrownPath(ctx, cx, cy, Math.abs(shape.width), Math.abs(shape.height));
+      ctx.fill();
+      break;
+  }
+}
+
+function hitTestShape(shape: ShapeObject, px: number, py: number): boolean {
+  const minX = Math.min(shape.x, shape.x + shape.width);
+  const maxX = Math.max(shape.x, shape.x + shape.width);
+  const minY = Math.min(shape.y, shape.y + shape.height);
+  const maxY = Math.max(shape.y, shape.y + shape.height);
+  return px >= minX && px <= maxX && py >= minY && py <= maxY;
+}
+
+function getHandles(shape: ShapeObject): { pos: HandlePosition; x: number; y: number }[] {
+  const minX = Math.min(shape.x, shape.x + shape.width);
+  const maxX = Math.max(shape.x, shape.x + shape.width);
+  const minY = Math.min(shape.y, shape.y + shape.height);
+  const maxY = Math.max(shape.y, shape.y + shape.height);
+  return [
+    { pos: "nw", x: minX, y: minY },
+    { pos: "ne", x: maxX, y: minY },
+    { pos: "sw", x: minX, y: maxY },
+    { pos: "se", x: maxX, y: maxY },
+  ];
+}
+
+function hitTestHandle(shape: ShapeObject, px: number, py: number): HandlePosition | null {
+  const handles = getHandles(shape);
+  for (const h of handles) {
+    if (Math.abs(px - h.x) <= HANDLE_SIZE && Math.abs(py - h.y) <= HANDLE_SIZE) {
+      return h.pos;
+    }
+  }
+  return null;
+}
+
+function drawSelectionUI(ctx: CanvasRenderingContext2D, shape: ShapeObject) {
+  const minX = Math.min(shape.x, shape.x + shape.width);
+  const maxX = Math.max(shape.x, shape.x + shape.width);
+  const minY = Math.min(shape.y, shape.y + shape.height);
+  const maxY = Math.max(shape.y, shape.y + shape.height);
+
+  ctx.strokeStyle = "#3b82f6";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 3]);
+  ctx.strokeRect(minX - 2, minY - 2, (maxX - minX) + 4, (maxY - minY) + 4);
+  ctx.setLineDash([]);
+
+  const handles = getHandles(shape);
+  for (const h of handles) {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(h.x - HANDLE_SIZE / 2, h.y - HANDLE_SIZE / 2, HANDLE_SIZE, HANDLE_SIZE);
+    ctx.strokeStyle = "#3b82f6";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(h.x - HANDLE_SIZE / 2, h.y - HANDLE_SIZE / 2, HANDLE_SIZE, HANDLE_SIZE);
+  }
 }
 
 const commonColors = [
@@ -74,6 +167,7 @@ const commonColors = [
 
 export function DrawingCanvas({ onInteract }: DrawingCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const bgCanvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [color, setColor] = useState("#000000");
   const [lineWidth, setLineWidth] = useState(5);
@@ -82,17 +176,35 @@ export function DrawingCanvas({ onInteract }: DrawingCanvasProps) {
   const [showColorPicker, setShowColorPicker] = useState(false);
   const colorPickerRef = useRef<HTMLDivElement>(null);
   const startPoint = useRef<{ x: number; y: number } | null>(null);
-  const snapshotRef = useRef<ImageData | null>(null);
+
+  const [shapes, setShapes] = useState<ShapeObject[]>([]);
+  const [selectedShapeId, setSelectedShapeId] = useState<number | null>(null);
+  const [activeStamp, setActiveStamp] = useState<ShapeType | null>(null);
+  const nextIdRef = useRef(1);
+
+  const dragInfo = useRef<{
+    mode: "move" | "resize";
+    handle?: HandlePosition;
+    startX: number;
+    startY: number;
+    origShape: ShapeObject;
+  } | null>(null);
+
+  const shapePreview = useRef<{ sx: number; sy: number; ex: number; ey: number } | null>(null);
 
   const widths = [2, 5, 10, 20];
+  const CANVAS_W = 800;
+  const CANVAS_H = 533;
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const bgCanvas = bgCanvasRef.current;
+    if (!bgCanvas) return;
+    bgCanvas.width = CANVAS_W;
+    bgCanvas.height = CANVAS_H;
+    const ctx = bgCanvas.getContext("2d");
     if (!ctx) return;
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
   }, []);
 
   useEffect(() => {
@@ -106,6 +218,66 @@ export function DrawingCanvas({ onInteract }: DrawingCanvasProps) {
       return () => document.removeEventListener("mousedown", handleClickOutside);
     }
   }, [showColorPicker]);
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (selectedShapeId !== null && (e.key === "Delete" || e.key === "Backspace")) {
+        e.preventDefault();
+        setShapes(prev => prev.filter(s => s.id !== selectedShapeId));
+        setSelectedShapeId(null);
+      }
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [selectedShapeId]);
+
+  const redraw = useCallback(() => {
+    const canvas = canvasRef.current;
+    const bgCanvas = bgCanvasRef.current;
+    if (!canvas || !bgCanvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.drawImage(bgCanvas, 0, 0);
+
+    for (const shape of shapes) {
+      renderShape(ctx, shape);
+    }
+
+    if (shapePreview.current) {
+      const p = shapePreview.current;
+      ctx.fillStyle = color;
+      if (tool === "rectangle") {
+        ctx.fillRect(p.sx, p.sy, p.ex - p.sx, p.ey - p.sy);
+      } else if (tool === "circle") {
+        const rx = Math.abs(p.ex - p.sx) / 2;
+        const ry = Math.abs(p.ey - p.sy) / 2;
+        const cx = p.sx + (p.ex - p.sx) / 2;
+        const cy = p.sy + (p.ey - p.sy) / 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (tool === "line") {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(p.sx, p.sy);
+        ctx.lineTo(p.ex, p.ey);
+        ctx.stroke();
+      }
+    }
+
+    const selShape = shapes.find(s => s.id === selectedShapeId);
+    if (selShape) {
+      drawSelectionUI(ctx, selShape);
+    }
+  }, [shapes, selectedShapeId, color, tool, lineWidth]);
+
+  useEffect(() => {
+    redraw();
+  }, [redraw]);
 
   const getCoordinates = useCallback((e: React.MouseEvent | React.TouchEvent, canvas: HTMLCanvasElement) => {
     const rect = canvas.getBoundingClientRect();
@@ -125,115 +297,244 @@ export function DrawingCanvas({ onInteract }: DrawingCanvasProps) {
     };
   }, []);
 
-  const placeStamp = useCallback((shape: StampShape, x: number, y: number) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    onInteract?.();
-
-    if (shape === "star") drawStar(ctx, x, y, stampSize, color);
-    else if (shape === "shield") drawShield(ctx, x, y, stampSize, color);
-    else if (shape === "crown") drawCrown(ctx, x, y, stampSize, color);
-  }, [color, stampSize, onInteract]);
-
-  const [activeStamp, setActiveStamp] = useState<StampShape | null>(null);
+  const addShape = useCallback((type: ShapeType, x: number, y: number, w: number, h: number, fillColor: string): ShapeObject => {
+    const shape: ShapeObject = {
+      id: nextIdRef.current++,
+      type,
+      x,
+      y,
+      width: w,
+      height: h,
+      color: fillColor,
+    };
+    setShapes(prev => [...prev, shape]);
+    return shape;
+  }, []);
 
   const startDrawing = (e: React.MouseEvent | React.TouchEvent) => {
     onInteract?.();
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
     const { offsetX, offsetY } = getCoordinates(e, canvas);
 
+    if (tool === "select") {
+      const selShape = shapes.find(s => s.id === selectedShapeId);
+      if (selShape) {
+        const handle = hitTestHandle(selShape, offsetX, offsetY);
+        if (handle) {
+          dragInfo.current = {
+            mode: "resize",
+            handle,
+            startX: offsetX,
+            startY: offsetY,
+            origShape: { ...selShape },
+          };
+          setIsDrawing(true);
+          return;
+        }
+      }
+
+      for (let i = shapes.length - 1; i >= 0; i--) {
+        if (hitTestShape(shapes[i], offsetX, offsetY)) {
+          setSelectedShapeId(shapes[i].id);
+          dragInfo.current = {
+            mode: "move",
+            startX: offsetX,
+            startY: offsetY,
+            origShape: { ...shapes[i] },
+          };
+          setIsDrawing(true);
+          return;
+        }
+      }
+
+      setSelectedShapeId(null);
+      return;
+    }
+
     if (activeStamp) {
-      placeStamp(activeStamp, offsetX, offsetY);
+      const sz = stampSize * 2;
+      addShape(activeStamp, offsetX - sz / 2, offsetY - sz / 2, sz, sz, color);
       return;
     }
 
     setIsDrawing(true);
 
-    if (tool === "rectangle" || tool === "circle" || tool === "line") {
+    if (tool === "rectangle" || tool === "circle") {
       startPoint.current = { x: offsetX, y: offsetY };
-      snapshotRef.current = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      shapePreview.current = { sx: offsetX, sy: offsetY, ex: offsetX, ey: offsetY };
+    } else if (tool === "line") {
+      startPoint.current = { x: offsetX, y: offsetY };
+      shapePreview.current = { sx: offsetX, sy: offsetY, ex: offsetX, ey: offsetY };
     } else {
-      ctx.beginPath();
-      ctx.moveTo(offsetX, offsetY);
-      ctx.strokeStyle = tool === "eraser" ? "#ffffff" : color;
-      ctx.lineWidth = tool === "eraser" ? lineWidth * 3 : lineWidth;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
+      const bgCanvas = bgCanvasRef.current;
+      if (!bgCanvas) return;
+      const bgCtx = bgCanvas.getContext("2d");
+      if (!bgCtx) return;
+      bgCtx.beginPath();
+      bgCtx.moveTo(offsetX, offsetY);
+      bgCtx.strokeStyle = tool === "eraser" ? "#ffffff" : color;
+      bgCtx.lineWidth = tool === "eraser" ? lineWidth * 3 : lineWidth;
+      bgCtx.lineCap = "round";
+      bgCtx.lineJoin = "round";
     }
   };
 
   const draw = (e: React.MouseEvent | React.TouchEvent) => {
-    if (!isDrawing || activeStamp) return;
+    if (!isDrawing) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
     const { offsetX, offsetY } = getCoordinates(e, canvas);
 
-    if (tool === "rectangle" || tool === "circle" || tool === "line") {
-      if (!startPoint.current || !snapshotRef.current) return;
-      ctx.putImageData(snapshotRef.current, 0, 0);
+    if (tool === "select" && dragInfo.current) {
+      const dx = offsetX - dragInfo.current.startX;
+      const dy = offsetY - dragInfo.current.startY;
+      const orig = dragInfo.current.origShape;
 
-      ctx.fillStyle = color;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = lineWidth;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
+      if (dragInfo.current.mode === "move") {
+        setShapes(prev => prev.map(s =>
+          s.id === orig.id
+            ? { ...s, x: orig.x + dx, y: orig.y + dy }
+            : s
+        ));
+      } else if (dragInfo.current.mode === "resize" && dragInfo.current.handle) {
+        const h = dragInfo.current.handle;
+        setShapes(prev => prev.map(s => {
+          if (s.id !== orig.id) return s;
 
-      const sx = startPoint.current.x;
-      const sy = startPoint.current.y;
+          const origMinX = Math.min(orig.x, orig.x + orig.width);
+          const origMaxX = Math.max(orig.x, orig.x + orig.width);
+          const origMinY = Math.min(orig.y, orig.y + orig.height);
+          const origMaxY = Math.max(orig.y, orig.y + orig.height);
 
-      if (tool === "rectangle") {
-        ctx.fillRect(sx, sy, offsetX - sx, offsetY - sy);
-      } else if (tool === "circle") {
-        const rx = Math.abs(offsetX - sx) / 2;
-        const ry = Math.abs(offsetY - sy) / 2;
-        const cx = sx + (offsetX - sx) / 2;
-        const cy = sy + (offsetY - sy) / 2;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (tool === "line") {
-        ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        ctx.lineTo(offsetX, offsetY);
-        ctx.stroke();
+          let newMinX = origMinX;
+          let newMaxX = origMaxX;
+          let newMinY = origMinY;
+          let newMaxY = origMaxY;
+
+          if (h === "nw") {
+            newMinX = origMinX + dx;
+            newMinY = origMinY + dy;
+          } else if (h === "ne") {
+            newMaxX = origMaxX + dx;
+            newMinY = origMinY + dy;
+          } else if (h === "sw") {
+            newMinX = origMinX + dx;
+            newMaxY = origMaxY + dy;
+          } else if (h === "se") {
+            newMaxX = origMaxX + dx;
+            newMaxY = origMaxY + dy;
+          }
+
+          return {
+            ...s,
+            x: newMinX,
+            y: newMinY,
+            width: newMaxX - newMinX,
+            height: newMaxY - newMinY,
+          };
+        }));
       }
+      return;
+    }
+
+    if (activeStamp) return;
+
+    if (tool === "rectangle" || tool === "circle" || tool === "line") {
+      if (!startPoint.current) return;
+      shapePreview.current = {
+        sx: startPoint.current.x,
+        sy: startPoint.current.y,
+        ex: offsetX,
+        ey: offsetY,
+      };
+      redraw();
     } else {
-      ctx.lineTo(offsetX, offsetY);
-      ctx.stroke();
+      const bgCanvas = bgCanvasRef.current;
+      if (!bgCanvas) return;
+      const bgCtx = bgCanvas.getContext("2d");
+      if (!bgCtx) return;
+      bgCtx.lineTo(offsetX, offsetY);
+      bgCtx.stroke();
+      redraw();
     }
   };
 
   const stopDrawing = () => {
+    if (tool === "select" && dragInfo.current) {
+      dragInfo.current = null;
+      setIsDrawing(false);
+      return;
+    }
+
+    if (tool === "rectangle" || tool === "circle") {
+      if (startPoint.current && shapePreview.current) {
+        const p = shapePreview.current;
+        const w = p.ex - p.sx;
+        const h = p.ey - p.sy;
+        if (Math.abs(w) > 2 && Math.abs(h) > 2) {
+          addShape(
+            tool === "rectangle" ? "rectangle" : "circle",
+            Math.min(p.sx, p.ex),
+            Math.min(p.sy, p.ey),
+            Math.abs(w),
+            Math.abs(h),
+            color
+          );
+        }
+      }
+      shapePreview.current = null;
+    } else if (tool === "line") {
+      if (startPoint.current && shapePreview.current) {
+        const p = shapePreview.current;
+        const bgCanvas = bgCanvasRef.current;
+        if (bgCanvas) {
+          const bgCtx = bgCanvas.getContext("2d");
+          if (bgCtx) {
+            bgCtx.strokeStyle = color;
+            bgCtx.lineWidth = lineWidth;
+            bgCtx.lineCap = "round";
+            bgCtx.beginPath();
+            bgCtx.moveTo(p.sx, p.sy);
+            bgCtx.lineTo(p.ex, p.ey);
+            bgCtx.stroke();
+          }
+        }
+      }
+      shapePreview.current = null;
+    }
+
     setIsDrawing(false);
     startPoint.current = null;
-    snapshotRef.current = null;
+    redraw();
   };
 
   const clearCanvas = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const bgCanvas = bgCanvasRef.current;
+    if (!bgCanvas) return;
+    const bgCtx = bgCanvas.getContext("2d");
+    if (!bgCtx) return;
+    bgCtx.fillStyle = "#ffffff";
+    bgCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    setShapes([]);
+    setSelectedShapeId(null);
+    redraw();
   };
 
   const selectTool = (t: Tool) => {
     setTool(t);
     setActiveStamp(null);
+    if (t !== "select") setSelectedShapeId(null);
   };
 
-  const selectStamp = (shape: StampShape) => {
-    setActiveStamp(prev => prev === shape ? null : shape);
+  const selectStamp = (shape: ShapeType) => {
+    if (activeStamp === shape) {
+      setActiveStamp(null);
+    } else {
+      setActiveStamp(shape);
+      setTool("pen");
+      setSelectedShapeId(null);
+    }
   };
 
   const pickColor = (c: string) => {
@@ -242,18 +543,28 @@ export function DrawingCanvas({ onInteract }: DrawingCanvasProps) {
     setShowColorPicker(false);
   };
 
-  const cursorStyle = activeStamp
-    ? "cursor-crosshair"
-    : tool === "eraser"
-    ? "cursor-cell"
-    : (tool === "rectangle" || tool === "circle" || tool === "line")
-      ? "cursor-crosshair"
-      : "";
+  const getCursorClass = () => {
+    if (tool === "select") return "cursor-default";
+    if (activeStamp) return "cursor-crosshair";
+    if (tool === "eraser") return "cursor-cell";
+    if (tool === "rectangle" || tool === "circle" || tool === "line") return "cursor-crosshair";
+    return "";
+  };
 
   const penCursorSvg = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M3 21l1.5-4.5L17.7 3.3a1 1 0 011.4 0l1.6 1.6a1 1 0 010 1.4L7.5 19.5z' fill='%23333' stroke='%23fff' stroke-width='0.5'/%3E%3C/svg%3E") 2 22, auto`;
 
+  const getHintText = () => {
+    if (activeStamp) return `Click to place ${activeStamp}`;
+    if (tool === "select") {
+      if (selectedShapeId !== null) return "Drag to move, corners to resize, Delete key to remove";
+      return "Click a shape to select it";
+    }
+    return "Draw here";
+  };
+
   return (
     <div className="flex flex-col gap-4 w-full max-w-2xl mx-auto">
+      <canvas ref={bgCanvasRef} className="hidden" />
       <div className="bg-white rounded-xl shadow-lg border border-border p-4">
         <div className="flex flex-col gap-3 mb-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -310,6 +621,17 @@ export function DrawingCanvas({ onInteract }: DrawingCanvasProps) {
               </div>
 
               <div className="w-px h-6 bg-border mx-0.5" />
+              <button
+                data-testid="tool-select"
+                onClick={() => selectTool("select")}
+                className={cn(
+                  "p-2 rounded-md transition-colors",
+                  tool === "select" && !activeStamp ? "bg-white shadow text-primary" : "text-muted-foreground hover:text-foreground"
+                )}
+                title="Select & Move"
+              >
+                <MousePointer2 className="w-5 h-5" />
+              </button>
               <button
                 data-testid="tool-pen"
                 onClick={() => selectTool("pen")}
@@ -399,7 +721,7 @@ export function DrawingCanvas({ onInteract }: DrawingCanvasProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Shapes:</span>
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Stamps:</span>
             <div className="flex items-center gap-1.5 bg-muted/50 p-1 rounded-lg">
               <button
                 data-testid="stamp-star"
@@ -456,9 +778,9 @@ export function DrawingCanvas({ onInteract }: DrawingCanvasProps) {
         <div className="relative w-full aspect-[3/2] border-2 border-dashed border-gray-200 rounded-lg overflow-hidden bg-white touch-none">
           <canvas
             ref={canvasRef}
-            width={800}
-            height={533}
-            className={cn("w-full h-full", cursorStyle)}
+            width={CANVAS_W}
+            height={CANVAS_H}
+            className={cn("w-full h-full", getCursorClass())}
             style={tool === "pen" && !activeStamp ? { cursor: penCursorSvg } : undefined}
             onMouseDown={startDrawing}
             onMouseMove={draw}
@@ -470,7 +792,7 @@ export function DrawingCanvas({ onInteract }: DrawingCanvasProps) {
             data-testid="drawing-canvas"
           />
           <div className="absolute top-2 right-2 text-xs text-muted-foreground bg-white/80 px-2 py-1 rounded pointer-events-none">
-            {activeStamp ? `Click to place ${activeStamp}` : "Draw here"}
+            {getHintText()}
           </div>
         </div>
       </div>
