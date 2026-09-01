@@ -78,7 +78,7 @@ export default function Game() {
         return (
           <TypeCountryMode
             question={currentQ}
-            onAnswer={(isCorrect) => {
+            onAnswer={(isCorrect: boolean) => {
               answerQuestion(isCorrect);
               setIsAnswered(true);
             }}
@@ -96,7 +96,7 @@ export default function Game() {
             isRevealed={showDrawReveal} 
             onReveal={() => setShowDrawReveal(true)}
             onTryAgain={() => setShowDrawReveal(false)}
-            onSelfGrade={(correct) => {
+            onSelfGrade={(correct: boolean) => {
               answerQuestion(correct);
               handleNext();
             }}

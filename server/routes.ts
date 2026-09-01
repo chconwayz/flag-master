@@ -267,7 +267,13 @@ export async function registerRoutes(
   // === Seed flags into database if fewer than 193 ===
   const flagCount = await storage.getFlagCount();
   if (flagCount < 193) {
-    await db.delete(flagsTable);
+    if (db) {
+      try {
+        await db.delete(flagsTable);
+      } catch (err) {
+        console.warn("Could not clear flags table:", err);
+      }
+    }
     console.log('Seeding complete flags database...');
     for (const flag of SEED_FLAGS) {
       await storage.createFlag({

@@ -29,7 +29,7 @@ export const api = {
         200: z.array(z.object({
           code: z.string(),
           name: z.string(),
-          region: z.string(),
+          region: z.enum(['global', 'africa', 'americas', 'asia', 'europe', 'oceania']),
           difficulty: z.enum(['easy', 'medium', 'hard']),
           description: z.string(),
           similarTo: z.array(z.string()).optional(),
